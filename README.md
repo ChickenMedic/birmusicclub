@@ -12,6 +12,17 @@ Coworkers share Spotify playlists (max 11 songs each) and the songs get added to
 - The hero shows four counters: playlists, songs in the mix (each song once, as the master playlist holds it), duplicate songs (picked by more than one person) and visits. The first three are computed in the browser from the public `trackUris` on each entry. Visits come from `siteStats` (`amplify/site-stats/handler.ts`): the `recordVisit` mutation adds one to a row in the RateLimitTable and the `siteStats` query reads it; the browser calls `recordVisit` once per tab session (sessionStorage) and the query on later reloads.
 - `config.ts` holds the master playlist ID, the Spotify account name, the song limit and the founders list (who get one extra song, matched by the name typed into the form); both the site and the Lambdas import it.
 
+## Christmas version
+
+The main page is now the Christmas Mix (`src/Christmas.tsx`); the regular Master Mix is one click away at `#classic` (`src/Root.tsx` switches between them and sets `body.xmas`, the page title and the favicon set).
+
+- Everyone adds one song: a name and a Spotify song link (or the link of a one-song album). No collaborator invite is needed, because reading a single song is not restricted the way reading someone's playlist is.
+- One Lambda (`amplify/christmas/handler.ts`) serves `submitChristmasSong`, `removeChristmasSong` and `christmasMix`. Submitting looks the song up, adds it at a random position in the Christmas playlist and saves a `ChristmasSong` record. One song per name, and no song twice.
+- The Christmas playlist ("BIR Christmas Mix") is created on the ChickenMed account the first time someone submits. Its ID is kept in the RateLimitTable under `christmas#playlist`; rename or redecorate the playlist in Spotify freely, the ID stays the same.
+- Removing a song needs the token the submitting browser got (localStorage) or the admin key. It deletes the record and takes the song out of the playlist.
+
+To go back to the regular version as the main page after Christmas, swap the default in `readView` in `src/Root.tsx` and restore `public/favicon.svg` and the `index.html` title from git history.
+
 ## Spotify constraint
 
 The Spotify app is in development mode. It can only read the contents of playlists its own account (ChickenMed) owns or collaborates on. Coworkers must invite ChickenMed as a collaborator on their playlist before submitting; the form says so and the Lambda returns that instruction on a 403.

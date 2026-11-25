@@ -2,6 +2,7 @@ import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
 import { submitPlaylist } from '../submit-playlist/resource';
 import { manageEntry } from '../manage-entry/resource';
 import { siteStats } from '../site-stats/resource';
+import { christmas } from '../christmas/resource';
 
 // Fields only the backend may read. "authenticated" users cannot exist (sign-up is disabled),
 // so this effectively hides the field from everyone using the API.
@@ -106,6 +107,59 @@ const schema = a.schema({
     .returns(a.ref('SiteStats'))
     .authorization((allow) => [allow.guest()])
     .handler(a.handler.function(siteStats)),
+
+  // The Christmas version: one song per person, added straight to the Christmas playlist.
+  ChristmasSong: a
+    .model({
+      name: a.string().required(),
+      // Secret handed to the submitting browser so it can remove its own song.
+      editToken: a.string().authorization(backendOnly),
+      trackId: a.string().required(),
+      title: a.string().required(),
+      artist: a.string().required(),
+      addedAt: a.datetime().required(),
+    })
+    .authorization((allow) => [allow.guest().to(['read']), allow.authenticated().to(['read'])]),
+
+  SubmittedChristmasSong: a.customType({
+    id: a.string().required(),
+    name: a.string().required(),
+    trackId: a.string().required(),
+    title: a.string().required(),
+    artist: a.string().required(),
+    addedAt: a.string().required(),
+    editToken: a.string().required(),
+    // The Christmas playlist, so the page can show it straight after the first song.
+    playlistId: a.string().required(),
+  }),
+
+  ChristmasMix: a.customType({
+    // Null until the first song is submitted (that is when the playlist gets created).
+    playlistId: a.string(),
+  }),
+
+  // Takes a Spotify song link (or the link of a one-song album), adds the song to the
+  // Christmas playlist and saves the card. One song per name; no song twice.
+  submitChristmasSong: a
+    .mutation()
+    .arguments({ name: a.string().required(), link: a.string().required() })
+    .returns(a.ref('SubmittedChristmasSong'))
+    .authorization((allow) => [allow.guest()])
+    .handler(a.handler.function(christmas)),
+
+  // Needs the editToken from submitChristmasSong, or the admin key. Returns the removed id.
+  removeChristmasSong: a
+    .mutation()
+    .arguments({ id: a.string().required(), editToken: a.string().required() })
+    .returns(a.string())
+    .authorization((allow) => [allow.guest()])
+    .handler(a.handler.function(christmas)),
+
+  christmasMix: a
+    .query()
+    .returns(a.ref('ChristmasMix'))
+    .authorization((allow) => [allow.guest()])
+    .handler(a.handler.function(christmas)),
 });
 
 export type Schema = ClientSchema<typeof schema>;

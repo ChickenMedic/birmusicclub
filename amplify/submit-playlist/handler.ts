@@ -79,13 +79,13 @@ export const handler: Schema['submitPlaylist']['functionHandler'] = async (event
   };
 };
 
-function clientIp(headers: Record<string, string | undefined>): string {
+export function clientIp(headers: Record<string, string | undefined>): string {
   const forwarded = headers['x-forwarded-for'] ?? headers['X-Forwarded-For'];
   return forwarded?.split(',')[0]?.trim() || 'unknown';
 }
 
 // Counts every attempt per IP per clock hour. Rows expire via TTL.
-async function enforceRateLimit(tableName: string, ip: string): Promise<void> {
+export async function enforceRateLimit(tableName: string, ip: string): Promise<void> {
   const hour = Math.floor(Date.now() / 3_600_000);
   const result = await ddb.send(
     new UpdateCommand({

@@ -3,7 +3,7 @@ import { generateClient } from "aws-amplify/data";
 import type { Schema } from "../amplify/data/resource";
 import { isFounder, MASTER_PLAYLIST_ID, MAX_TRACKS, sameName } from "../config";
 
-const client = generateClient<Schema>({ authMode: "identityPool" });
+export const client = generateClient<Schema>({ authMode: "identityPool" });
 
 type EntryCard = {
   id: string;
@@ -26,7 +26,7 @@ type EntryCard = {
 
 type Action = "rename" | "delete" | "restore" | "claim" | "sync";
 
-const dateFormat = new Intl.DateTimeFormat("en-CA", {
+export const dateFormat = new Intl.DateTimeFormat("en-CA", {
   month: "short",
   day: "numeric",
   year: "numeric",
@@ -36,14 +36,14 @@ const dateFormat = new Intl.DateTimeFormat("en-CA", {
 // the footer) lets one browser manage every entry.
 const editKey = (id: string) => `bir-edit-${id}`;
 const ADMIN_KEY = "bir-admin";
-function readStorage(key: string): string | null {
+export function readStorage(key: string): string | null {
   try {
     return localStorage.getItem(key);
   } catch {
     return null;
   }
 }
-function writeStorage(key: string, value: string | null) {
+export function writeStorage(key: string, value: string | null) {
   try {
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, value);
@@ -54,7 +54,7 @@ function writeStorage(key: string, value: string | null) {
 const loadEditToken = (id: string) => readStorage(editKey(id));
 const saveEditToken = (id: string, token: string) =>
   writeStorage(editKey(id), token);
-const loadAdminKey = () => readStorage(ADMIN_KEY);
+export const loadAdminKey = () => readStorage(ADMIN_KEY);
 // Set once this tab has been counted as a visit, so reloads do not count again.
 const VISITED_KEY = "bir-visited";
 function visitedThisSession(): boolean {
@@ -66,8 +66,39 @@ function visitedThisSession(): boolean {
   }
   return false;
 }
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-const countFormat = new Intl.NumberFormat("en-CA");
+// Counts this visit (once per tab session) and returns the running total, null until known.
+export function useVisits(): number | null {
+  const [visits, setVisits] = useState<number | null>(null);
+  useEffect(() => {
+    const request = visitedThisSession()
+      ? client.queries.siteStats()
+      : client.mutations.recordVisit();
+    request
+      .then(({ data }) => {
+        if (data) setVisits(data.visits);
+      })
+      .catch((err: unknown) => console.error(err));
+  }, []);
+  return visits;
+}
+// Whether this browser holds the admin key, and the footer link that sets or clears it.
+export function useAdmin(): [boolean, () => void] {
+  const [admin, setAdmin] = useState(() => loadAdminKey() !== null);
+  function toggleAdmin() {
+    if (admin) {
+      writeStorage(ADMIN_KEY, null);
+      setAdmin(false);
+      return;
+    }
+    const key = window.prompt("Admin key:");
+    if (!key?.trim()) return;
+    writeStorage(ADMIN_KEY, key.trim());
+    setAdmin(true);
+  }
+  return [admin, toggleAdmin];
+}
+export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+export const countFormat = new Intl.NumberFormat("en-CA");
 // Entries from before syncedAt existed have a song count but no timestamp; they are in the mix.
 const inMix = (entry: EntryCard) =>
   entry.syncedAt !== null || entry.trackCount > 0;
@@ -318,7 +349,7 @@ function SpotifyEmbed({
 }
 
 // "Type the word to confirm" control used for delete and restore.
-function ConfirmWord({
+export function ConfirmWord({
   word,
   label,
   danger,
@@ -678,20 +709,8 @@ export default function App() {
   // The two how-to cards stay collapsed behind one button so the page is about the music.
   const [showAdd, setShowAdd] = useState(false);
 
-  const [admin, setAdmin] = useState(() => loadAdminKey() !== null);
-  const [visits, setVisits] = useState<number | null>(null);
-
-  // Count this visit (once per tab session) and show the running total.
-  useEffect(() => {
-    const request = visitedThisSession()
-      ? client.queries.siteStats()
-      : client.mutations.recordVisit();
-    request
-      .then(({ data }) => {
-        if (data) setVisits(data.visits);
-      })
-      .catch((err: unknown) => console.error(err));
-  }, []);
+  const [admin, toggleAdmin] = useAdmin();
+  const visits = useVisits();
 
   useEffect(() => {
     async function load() {
@@ -720,18 +739,6 @@ export default function App() {
       setLoadError("Could not load the playlists. Try refreshing.");
     });
   }, []);
-
-  function toggleAdmin() {
-    if (admin) {
-      writeStorage(ADMIN_KEY, null);
-      setAdmin(false);
-      return;
-    }
-    const key = window.prompt("Admin key:");
-    if (!key?.trim()) return;
-    writeStorage(ADMIN_KEY, key.trim());
-    setAdmin(true);
-  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();

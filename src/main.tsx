@@ -1,11 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Amplify } from 'aws-amplify';
-import App from './App.tsx';
+import Root from './Root.tsx';
 import './styles.css';
-import { startFaviconCycle } from './favicon';
-
-startFaviconCycle();
 
 const root = createRoot(document.getElementById('root')!);
 
@@ -19,7 +16,7 @@ fetch('/amplify_outputs.json')
     Amplify.configure(outputs);
     root.render(
       <StrictMode>
-        <App />
+        <Root />
       </StrictMode>,
     );
   })

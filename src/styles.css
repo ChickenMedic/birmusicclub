@@ -693,3 +693,141 @@ footer {
   text-align: center;
   color: var(--muted);
 }
+
+/* Link at the very top that switches between the Christmas and the regular version */
+.switch {
+  padding: 14px 16px 0;
+  text-align: center;
+}
+.switch a {
+  display: inline-block;
+  padding: 7px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.switch a:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+.switch + .page {
+  padding-top: 28px;
+}
+
+/* ---------- Christmas version (body.xmas is set while it is showing) ---------- */
+body.xmas {
+  --bg: #08110d;
+  --surface: #10201a;
+  --surface-2: #172b23;
+  --border: #274536;
+  --muted: #9bb0a4;
+  --accent: #d7373f;
+  --accent-hover: #e5484d;
+  --accent-ink: #fff;
+  --gold: #f0c650;
+  background:
+    radial-gradient(1200px 520px at 50% -200px, rgba(215, 55, 63, 0.24), transparent 70%),
+    var(--bg);
+}
+body.xmas a:not(.btn) {
+  color: var(--gold);
+}
+body.xmas a:not(.btn):hover {
+  color: #ffd96b;
+}
+body.xmas .note strong,
+body.xmas .link:hover {
+  color: var(--gold);
+}
+body.xmas .alert.success {
+  color: #7ee2a8;
+}
+body.xmas input:not([type='checkbox']):focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px rgba(240, 198, 80, 0.25);
+}
+body.xmas .submit {
+  margin-top: 28px;
+}
+
+/* The tree at the top of the page */
+.tree-wrap {
+  width: 208px;
+  margin: 0 auto 10px;
+  line-height: 0;
+}
+.tree {
+  display: block;
+  filter: drop-shadow(0 0 26px rgba(53, 181, 108, 0.35)) drop-shadow(0 14px 20px rgba(0, 0, 0, 0.55));
+}
+.bulb {
+  animation: bulb-twinkle 2.4s ease-in-out infinite;
+}
+@keyframes bulb-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
+}
+.tree-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 0 5px #ffd93d);
+  animation: star-pulse 3s ease-in-out infinite;
+}
+@keyframes star-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+}
+
+/* Ornaments falling down both sides. They stay in the gutters beside the content: as wide as
+   the empty space next to the 1120px page, capped at 12vw, and never narrower than 30px. */
+.ornaments {
+  --gutter: max(30px, min(12vw, calc((100vw - 1120px) / 2)));
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+.orn {
+  position: absolute;
+  top: 0;
+  width: var(--size);
+  animation: orn-fall var(--dur) linear infinite;
+  animation-delay: var(--delay);
+  will-change: transform;
+}
+.orn.l { left: calc(var(--p) * (var(--gutter) - var(--size))); }
+.orn.r { right: calc(var(--p) * (var(--gutter) - var(--size))); }
+.orn svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: 50% 0;
+  animation: orn-sway 3.2s ease-in-out infinite alternate;
+  animation-delay: var(--delay);
+}
+@keyframes orn-fall {
+  from { transform: translateY(-70px); }
+  to { transform: translateY(calc(100vh + 10px)); }
+}
+@keyframes orn-sway {
+  from { transform: rotate(-14deg); }
+  to { transform: rotate(14deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ornaments { display: none; }
+  .bulb, .tree-star { animation: none; }
+}
+/* Phones: smaller tree, and fewer, smaller ornaments hugging the screen edges. */
+@media (max-width: 700px) {
+  .tree-wrap { width: 132px; }
+  .tree { width: 132px; height: 161px; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5)); }
+  .orn { width: calc(var(--size) * 0.6); }
+  .orn.l { left: -4px; }
+  .orn.r { right: -4px; }
+  .orn:nth-child(n + 9) { display: none; }
+}

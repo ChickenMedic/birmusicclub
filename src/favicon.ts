@@ -85,29 +85,78 @@ for (const [label, font, style] of DECADES) {
   );
 }
 
+// The Christmas version's set. Some icons keep their natural colours and ignore the accent.
+const XMAS_COLORS = ['#e5484d', '#2fbf71', '#f0c650', '#6ec6ff', '#ff7ab6'];
+const starPoints = (cx: number, cy: number, outer: number, inner: number) =>
+  Array.from({ length: 10 }, (_, i) => {
+    const r = i % 2 ? inner : outer;
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
+  }).join(' ');
+const XMAS_ICONS: Icon[] = [
+  // tree
+  (c) => `<rect x="27" y="50" width="10" height="12" fill="#8a5a33"/><path d="M32 8 L48 28 H41 L54 44 H46 L58 56 H6 L18 44 H10 L23 28 H16 Z" fill="#1fa35a"/>
+    <polygon points="${starPoints(32, 9, 9, 3.8)}" fill="#f0c650"/>
+    ${[[27, 34], [38, 40], [22, 50], [42, 51], [32, 24]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="${c}"/>`).join('')}`,
+  // bauble
+  (c) => `<circle cx="32" cy="5" r="3" fill="none" stroke="#c9ccd3" stroke-width="2"/><rect x="27" y="7" width="10" height="8" rx="2" fill="#c9ccd3"/>
+    <circle cx="32" cy="37" r="23" fill="${c}"/><path d="M10 33 Q32 45 54 33" fill="none" stroke="#fff" stroke-opacity="0.7" stroke-width="4"/>
+    <circle cx="23" cy="28" r="5" fill="#fff" opacity="0.6"/>`,
+  // star
+  (c) => `<polygon points="${starPoints(32, 34, 29, 12)}" fill="${c}" stroke="${DARK}" stroke-opacity="0.4" stroke-width="1.5"/>`,
+  // snowflake
+  (c) => [0, 60, 120].map((a) => `<g transform="rotate(${a} 32 32)" fill="none" stroke="${c}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="32" y1="4" x2="32" y2="60"/><path d="M24 9 L32 17 L40 9 M24 55 L32 47 L40 55"/></g>`).join(''),
+  // candy cane
+  () => `<path d="M24 58 V24 A12 12 0 0 1 48 24 V30" fill="none" stroke="#f4f4f6" stroke-width="11" stroke-linecap="round"/>
+    <path d="M24 58 V24 A12 12 0 0 1 48 24 V30" fill="none" stroke="#e5484d" stroke-width="11" stroke-dasharray="7 9"/>`,
+  // gift
+  (c) => `<rect x="9" y="27" width="46" height="32" rx="3" fill="${c}"/><rect x="5" y="19" width="54" height="11" rx="3" fill="${c}"/>
+    <rect x="28" y="19" width="8" height="40" fill="#fff" fill-opacity="0.9"/>
+    <path d="M32 19 C 20 2, 8 12, 32 19 C 56 12, 44 2, 32 19" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/>`,
+  // santa hat
+  () => `<path d="M10 48 C 14 22, 30 8, 46 10 C 56 12, 58 24, 56 30 C 50 22, 44 22, 42 26 L 50 48 Z" fill="#e5484d"/>
+    <rect x="5" y="44" width="50" height="13" rx="6.5" fill="#f4f4f6"/><circle cx="56" cy="32" r="6.5" fill="#f4f4f6"/>`,
+  // bell
+  (c) => `<circle cx="32" cy="8" r="4.5" fill="${c}"/><path d="M32 9 C 18 9, 16 25, 16 36 L 9 49 H55 L48 36 C 48 25, 46 9, 32 9 Z" fill="${c}"/>
+    <circle cx="32" cy="55" r="5.5" fill="${c}"/><path d="M9 49 H55" stroke="${DARK}" stroke-opacity="0.35" stroke-width="3"/>`,
+];
+
 export function faviconSvg(icon: Icon, color: string): string {
   const body = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${icon(color)}</svg>`;
   return `data:image/svg+xml,${encodeURIComponent(body)}`;
 }
 
-export { ICONS, COLORS };
+export type FaviconTheme = 'classic' | 'christmas';
+const THEMES: Record<FaviconTheme, { icons: Icon[]; colors: string[] }> = {
+  classic: { icons: ICONS, colors: COLORS },
+  christmas: { icons: XMAS_ICONS, colors: XMAS_COLORS },
+};
 
-export function startFaviconCycle(intervalMs = 1800): void {
+let theme: FaviconTheme = 'christmas';
+let lastIcon = -1;
+let lastColor = -1;
+let timer: number | undefined;
+
+function tick(): void {
   const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
   if (!link) return;
-  let lastIcon = -1;
-  let lastColor = -1;
-  const tick = () => {
-    let i: number;
-    do i = Math.floor(Math.random() * ICONS.length);
-    while (i === lastIcon);
-    let k: number;
-    do k = Math.floor(Math.random() * COLORS.length);
-    while (k === lastColor);
-    lastIcon = i;
-    lastColor = k;
-    link.href = faviconSvg(ICONS[i], COLORS[k]);
-  };
+  const { icons, colors } = THEMES[theme];
+  let i: number;
+  do i = Math.floor(Math.random() * icons.length);
+  while (i === lastIcon);
+  let k: number;
+  do k = Math.floor(Math.random() * colors.length);
+  while (k === lastColor);
+  lastIcon = i;
+  lastColor = k;
+  link.href = faviconSvg(icons[i], colors[k]);
+}
+
+// Switches the icon set (showing one from it straight away) and starts the cycle if needed.
+export function setFaviconTheme(next: FaviconTheme, intervalMs = 1800): void {
+  theme = next;
+  lastIcon = -1;
   tick();
-  setInterval(tick, intervalMs);
+  timer ??= window.setInterval(tick, intervalMs);
 }
