@@ -424,34 +424,31 @@ function BigScreen({
 
       {stage === "countdown" && q && <GetReady q={q} view={view} now={now} />}
 
-      {(stage === "question" || stage === "closing") && q && (
-        <section className="qz-question">
-          <QuestionHead q={q} view={view} />
-          <h2 className="qz-prompt">{q.prompt}</h2>
-          <Timer q={q} view={view} now={now} />
-          <Options q={q} mine={null} />
-          <p className="qz-status" role="status">
-            {stage === "closing"
-              ? "Time's up…"
-              : `${answeredCount} of ${view.players.length} answered`}
-          </p>
-          {q.trackId && <SongPlayer trackId={q.trackId} />}
-        </section>
-      )}
-
-      {stage === "reveal" && q && (
-        <section className="qz-reveal">
+      {/* One block from the question to its answer, so a song the host started keeps playing
+          when the answer comes up. */}
+      {(stage === "question" || stage === "closing" || stage === "reveal") && q && (
+        <section className={stage === "reveal" ? "qz-reveal" : undefined}>
           <div className="qz-question">
             <QuestionHead q={q} view={view} />
             <h2 className="qz-prompt">{q.prompt}</h2>
+            {stage !== "reveal" && <Timer q={q} view={view} now={now} />}
             <Options q={q} mine={null} />
+            {stage !== "reveal" && (
+              <p className="qz-status" role="status">
+                {stage === "closing"
+                  ? "Time's up…"
+                  : `${answeredCount} of ${view.players.length} answered`}
+              </p>
+            )}
             {q.fact && <p className="qz-fact">{q.fact}</p>}
-            {q.trackId && <SongPlayer trackId={q.trackId} />}
+            {q.trackId && <SongPlayer key={q.trackId} trackId={q.trackId} />}
           </div>
-          <div className="card qz-board">
-            <h3>Scores</h3>
-            <Leaderboard players={view.players} limit={8} />
-          </div>
+          {stage === "reveal" && (
+            <div className="card qz-board">
+              <h3>Scores</h3>
+              <Leaderboard players={view.players} limit={8} />
+            </div>
+          )}
         </section>
       )}
 

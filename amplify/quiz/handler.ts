@@ -12,7 +12,7 @@ import { MASTER_PLAYLIST_ID, sameName } from '../../config';
 import { readOptionalSecret, refreshSpotifyToken, spotifyFetch } from '../spotify';
 import { clientIp, enforceRateLimit } from '../submit-playlist/handler';
 import { scanActiveEntries, type SyncableEntry } from '../sync';
-import { TRIVIA } from './trivia';
+import { TRIVIA, type BankQuestion } from './trivia';
 import {
   QUIZ_LIMITS,
   type CustomQuestion,
@@ -393,9 +393,8 @@ async function create(tables: Tables, wanted: RoundCounts, seconds: number, play
   const warnings: string[] = [];
   const questions: Question[] = [];
 
-  if (want(wanted.xmas) > 0) {
-    questions.push(...xmasQuestions(await scanChristmasSongs(tables.songs)).slice(0, want(wanted.xmas)));
-  }
+  const songs = want(wanted.xmas) > 0 ? await scanChristmasSongs(tables.songs) : [];
+  questions.push(...xmasQuestions(songs).slice(0, want(wanted.xmas)));
   if (want(wanted.mix) > 0) {
     try {
       questions.push(...(await mixQuestions(tables, want(wanted.mix))));
@@ -406,7 +405,8 @@ async function create(tables: Tables, wanted: RoundCounts, seconds: number, play
     }
   }
   if (want(wanted.trivia) > 0) {
-    for (const q of shuffled(TRIVIA).slice(0, want(wanted.trivia))) {
+    const askable = shuffled(TRIVIA).filter((q) => !givenAway(q, songs));
+    for (const q of askable.slice(0, want(wanted.trivia))) {
       const built = build(q.category, q.prompt, q.options[0], q.options.slice(1), { fact: q.fact });
       if (built) questions.push(built);
     }
@@ -444,6 +444,20 @@ async function create(tables: Tables, wanted: RoundCounts, seconds: number, play
     const asker = player ? { playerId, token: player.token } : { playerId: '', token: '' };
     return { code, hostToken, player: player ? asker : null, warnings, view: viewOf(saved, asker) };
   }
+}
+
+// A Christmas Mix question shows a song's title and artist. That hands over the answer to a
+// trivia question about the same song (who released it, say), so such a question sits out any
+// game that has the Christmas Mix round. It counts as given away when one song shows both a
+// title quoted in the question and the right answer.
+function givenAway(q: BankQuestion, songs: XmasSong[]): boolean {
+  const plain = (text: string) => text.toLowerCase().replace(/’/g, "'");
+  const quoted = [...q.prompt.matchAll(/“([^”]+)”/g)].map((m) => plain(m[1]));
+  const right = plain(q.options[0]);
+  return songs.some((song) => {
+    const shown = plain(`${song.title} ${song.artist}`);
+    return shown.includes(right) && quoted.some((title) => shown.includes(title));
+  });
 }
 
 // Puts the right answer among the wrong ones in random order. Null when there are not at least

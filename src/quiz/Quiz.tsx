@@ -304,11 +304,13 @@ function HostSetup({
   onCreated: (code: string, warnings: string[]) => void;
 }) {
   const [available, setAvailable] = useState<RoundCounts | null>(null);
-  const [counts, setCounts] = useState<RoundCounts>({
-    xmas: 0,
-    mix: 0,
-    trivia: 0,
-    custom: 0,
+  // What is typed in each box. It may be empty or too high while someone is typing; the number
+  // actually used is worked out below.
+  const [typed, setTyped] = useState<Record<QuizRound, string>>({
+    xmas: "0",
+    mix: "0",
+    trivia: "0",
+    custom: "0",
   });
   const [seconds, setSeconds] = useState(20);
   const [playing, setPlaying] = useState(false);
@@ -320,15 +322,23 @@ function HostSetup({
     loadInfo()
       .then((info) => {
         setAvailable(info);
-        setCounts({
-          xmas: Math.min(ROUNDS[0].start, info.xmas),
-          mix: Math.min(ROUNDS[1].start, info.mix),
-          trivia: Math.min(ROUNDS[2].start, info.trivia),
-          custom: Math.min(ROUNDS[3].start, info.custom),
-        });
+        setTyped(
+          Object.fromEntries(
+            ROUNDS.map((r) => [r.key, String(Math.min(r.start, info[r.key]))]),
+          ) as Record<QuizRound, string>,
+        );
       })
       .catch((err: unknown) => setError(errorText(err)));
   }, []);
+
+  const countOf = (key: QuizRound) =>
+    Math.min(available?.[key] ?? 0, parseInt(typed[key], 10) || 0);
+  const counts: RoundCounts = {
+    xmas: countOf("xmas"),
+    mix: countOf("mix"),
+    trivia: countOf("trivia"),
+    custom: countOf("custom"),
+  };
 
   const total = Math.min(
     QUIZ_LIMITS.questionsPerGame,
@@ -381,20 +391,20 @@ function HostSetup({
                   </small>
                 </span>
                 <input
-                  type="number"
                   inputMode="numeric"
-                  min={0}
-                  max={max}
-                  value={counts[round.key]}
+                  aria-label={`Questions from ${round.title}`}
+                  value={typed[round.key]}
                   disabled={max === 0}
+                  onFocus={(e) => e.target.select()}
                   onChange={(e) =>
-                    setCounts({
-                      ...counts,
-                      [round.key]: Math.max(
-                        0,
-                        Math.min(max, Math.floor(Number(e.target.value) || 0)),
-                      ),
+                    setTyped({
+                      ...typed,
+                      [round.key]: e.target.value.replace(/\D/g, "").slice(0, 2),
                     })
+                  }
+                  // Leaving the box shows what will really be used.
+                  onBlur={() =>
+                    setTyped({ ...typed, [round.key]: String(counts[round.key]) })
                   }
                 />
               </label>
