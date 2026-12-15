@@ -82,55 +82,55 @@ export default function Quiz() {
       {/* Not behind the admin form: that page is for typing, not for show. */}
       {route.page !== "admin" && <Decor />}
       <div className="page qz-narrow">
-      <header className="hero qz-hero">
-        <h1>BIR Christmas Quiz</h1>
-        <p className="tagline">
-          Whose song is whose? Plus Christmas and Santa trivia.
-        </p>
-      </header>
+        <header className="hero qz-hero">
+          <h1>BIR Christmas Quiz</h1>
+          <p className="tagline">
+            Whose song is whose? Plus Christmas and Santa trivia.
+          </p>
+        </header>
 
-      {route.page === "home" && (
-        <>
-          <JoinCard onJoined={openGame} />
-          <section className="card">
-            <h2>Host a game</h2>
-            <p className="lede">
-              Put this page on the big screen. Everyone else joins on their
-              phone with the code it shows.
-            </p>
-            <a className="btn" href="#host">
-              Set up a game
-            </a>
-          </section>
-        </>
-      )}
+        {route.page === "home" && (
+          <>
+            <JoinCard onJoined={openGame} />
+            <section className="card">
+              <h2>Host a game</h2>
+              <p className="lede">
+                Put this page on the big screen. Everyone else joins on their
+                phone with the code it shows.
+              </p>
+              <a className="btn" href="#host">
+                Set up a game
+              </a>
+            </section>
+          </>
+        )}
 
-      {route.page === "host" && (
-        <HostSetup
-          onCreated={(code, warnings) => {
-            setNotices(warnings);
-            openGame(code);
-          }}
-        />
-      )}
+        {route.page === "host" && (
+          <HostSetup
+            onCreated={(code, warnings) => {
+              setNotices(warnings);
+              openGame(code);
+            }}
+          />
+        )}
 
-      {route.page === "admin" && <Admin />}
+        {route.page === "admin" && <Admin />}
 
-      <footer>
-        <p>
-          {route.page !== "home" && (
-            <>
-              <a href="/quiz/">Back to the quiz</a> ·{" "}
-            </>
-          )}
-          {route.page !== "admin" && (
-            <>
-              <a href="#admin">Add your own questions</a> ·{" "}
-            </>
-          )}
-          <a href="/">BIR Christmas Mix</a>
-        </p>
-      </footer>
+        <footer>
+          <p>
+            {route.page !== "home" && (
+              <>
+                <a href="/quiz/">Back to the quiz</a> ·{" "}
+              </>
+            )}
+            {route.page !== "admin" && (
+              <>
+                <a href="#admin">Add your own questions</a> ·{" "}
+              </>
+            )}
+            <a href="/">BIR Christmas Mix</a>
+          </p>
+        </footer>
       </div>
     </>
   );
