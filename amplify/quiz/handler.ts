@@ -36,6 +36,8 @@ const ROOM_LIFETIME_SEC = 12 * 3600;
 // The pause between "next" and the question showing, so every screen has time to hear about it
 // and they can all show it at the same moment.
 const COUNTDOWN_MS = 4000;
+// How long the right answer shows before the leaderboard takes over.
+const ANSWER_MS = 6000;
 // A right answer is worth this much, plus up to as much again for speed.
 const BASE_POINTS = 500;
 const SPEED_POINTS = 500;
@@ -70,11 +72,14 @@ type Room = {
   code: string;
   hostToken: string;
   seconds: number;
+  // How long the leaderboard shows before the game moves on by itself. 0: the host moves it on.
+  boardSeconds: number;
   questions: Question[];
   // -1 in the lobby, then the question the game is on.
   current: number;
-  // Milliseconds. The current question shows at startsAt and stops taking answers at endsAt;
-  // nothing else is written when the time runs out, the phase simply follows the clock.
+  // Milliseconds. The current question shows at startsAt and stops taking answers at endsAt.
+  // Then the answer shows for ANSWER_MS, then the leaderboard. Nothing is written as those
+  // moments pass: the phase simply follows the clock.
   startsAt: number;
   endsAt: number;
   finished: boolean;
@@ -115,13 +120,14 @@ async function route(event: Event, tables: Tables): Promise<unknown> {
     case 'quizInfo':
       return info(tables);
     case 'quizState':
-      return viewOf(await loadRoom(tables.kv, text('code')), asker);
+      return viewOf(await settle(tables.kv, await loadRoom(tables.kv, text('code'))), asker);
     case 'quizCreate':
       await enforceRateLimit(tables.kv, `quiz#${ip}`, CREATES_PER_HOUR);
       return create(
         tables,
         { xmas: int('xmas'), mix: int('mix'), trivia: int('trivia'), custom: int('custom') },
         int('seconds'),
+        int('boardSeconds'),
         text('playerName'),
       );
     case 'quizJoin':
@@ -163,8 +169,10 @@ function viewOf(room: Room, asker: { playerId: string; token: string }): QuizVie
         ? 'countdown'
         : now < room.endsAt
           ? 'question'
-          : 'reveal';
-  const revealed = phase === 'reveal';
+          : now < room.endsAt + ANSWER_MS
+            ? 'reveal'
+            : 'scores';
+  const revealed = phase === 'reveal' || phase === 'scores';
   const key = String(room.current);
 
   const players = Object.entries(room.players)
@@ -196,6 +204,8 @@ function viewOf(room: Room, asker: { playerId: string; token: string }): QuizVie
           options: question.options,
           startsAt: room.startsAt,
           endsAt: room.endsAt,
+          scoresAt: room.endsAt + ANSWER_MS,
+          nextAt: boardMs(room) > 0 ? room.endsAt + ANSWER_MS + boardMs(room) : null,
           trackId: question.trackId && (revealed || !question.trackAtReveal) ? question.trackId : null,
           answer: revealed ? question.answer : null,
           counts: revealed
@@ -207,6 +217,9 @@ function viewOf(room: Room, asker: { playerId: string; token: string }): QuizVie
     me: me ? { id: asker.playerId, choice: question ? (me.answers[key]?.choice ?? null) : null } : null,
   };
 }
+
+// Games made before the leaderboard had a timer have no boardSeconds; they wait for the host.
+const boardMs = (room: Room) => (room.boardSeconds ?? 0) * 1000;
 
 // Every name in an expression is aliased: several of these are DynamoDB reserved words.
 const NAMES = {
@@ -290,9 +303,7 @@ async function answer(
     ExpressionAttributeValues: { ':answer': { choice, points }, ':points': points, ':q': questionIndex, ':endsAt': room.endsAt, ':no': false },
   });
 
-  // Once everyone is in there is nothing to wait for.
-  const everyoneIn = Object.values(room.players).every((p) => p.answers[String(questionIndex)]);
-  if (everyoneIn && room.current === questionIndex && Date.now() < room.endsAt) room = await closeQuestion(kv, room);
+  // The question stays open for its full time even when everyone has answered.
   return viewOf(room, asker);
 }
 
@@ -324,23 +335,7 @@ async function host(
     // "expect" is the question the host's screen was showing. If the game has moved on since
     // (a double click, two host tabs) the request does nothing.
     case 'next':
-      if (room.finished || expect !== room.current || answering) break;
-      if (room.current + 1 >= room.questions.length) {
-        room = await finish(kv, room);
-        break;
-      }
-      room = await updateRoom(kv, room, {
-        UpdateExpression: 'SET #current = :next, #startsAt = :startsAt, #endsAt = :endsAt',
-        ConditionExpression: '#current = :expect AND #finished = :no',
-        ExpressionAttributeNames: pick('#current', '#startsAt', '#endsAt', '#finished'),
-        ExpressionAttributeValues: {
-          ':next': room.current + 1,
-          ':startsAt': now + COUNTDOWN_MS,
-          ':endsAt': now + COUNTDOWN_MS + room.seconds * 1000,
-          ':expect': expect,
-          ':no': false,
-        },
-      });
+      if (!room.finished && expect === room.current && !answering) room = await advance(kv, room);
       break;
     // Stop the clock on the question that is open.
     case 'reveal':
@@ -361,6 +356,34 @@ async function host(
       throw new Error('Unknown host action.');
   }
   return viewOf(room, asker);
+}
+
+// On to the next question, or to the final scores after the last one. Does nothing if the game
+// has already moved on from the question this copy of it is on.
+function advance(kv: string, room: Room): Promise<Room> {
+  if (room.current + 1 >= room.questions.length) return finish(kv, room);
+  const startsAt = Date.now() + COUNTDOWN_MS;
+  return updateRoom(kv, room, {
+    UpdateExpression: 'SET #current = :next, #startsAt = :startsAt, #endsAt = :endsAt',
+    ConditionExpression: '#current = :expect AND #finished = :no',
+    ExpressionAttributeNames: pick('#current', '#startsAt', '#endsAt', '#finished'),
+    ExpressionAttributeValues: {
+      ':next': room.current + 1,
+      ':startsAt': startsAt,
+      ':endsAt': startsAt + room.seconds * 1000,
+      ':expect': room.current,
+      ':no': false,
+    },
+  });
+}
+
+// When the leaderboard has had its time the game moves on by itself. Nothing runs on a timer
+// for this: every screen asks for the game about once a second, and the first one to ask after
+// that moment is what moves it.
+async function settle(kv: string, room: Room): Promise<Room> {
+  const waitsForHost = boardMs(room) === 0;
+  if (room.finished || room.current < 0 || waitsForHost) return room;
+  return Date.now() < room.endsAt + ANSWER_MS + boardMs(room) ? room : advance(kv, room);
 }
 
 const finish = (kv: string, room: Room): Promise<Room> =>
@@ -388,7 +411,13 @@ async function info(tables: Tables): Promise<RoundCounts> {
   };
 }
 
-async function create(tables: Tables, wanted: RoundCounts, seconds: number, playerName: string): Promise<QuizCreated> {
+async function create(
+  tables: Tables,
+  wanted: RoundCounts,
+  seconds: number,
+  boardSeconds: number,
+  playerName: string,
+): Promise<QuizCreated> {
   const want = (n: number) => Math.max(0, Math.min(QUIZ_LIMITS.questionsPerGame, n));
   const warnings: string[] = [];
   const questions: Question[] = [];
@@ -423,6 +452,7 @@ async function create(tables: Tables, wanted: RoundCounts, seconds: number, play
     expiresAt: Math.floor(Date.now() / 1000) + ROOM_LIFETIME_SEC,
     hostToken,
     seconds: (QUIZ_LIMITS.seconds as readonly number[]).includes(seconds) ? seconds : 20,
+    boardSeconds: (QUIZ_LIMITS.boardSeconds as readonly number[]).includes(boardSeconds) ? boardSeconds : 8,
     questions: shuffled(questions).slice(0, QUIZ_LIMITS.questionsPerGame),
     current: -1,
     startsAt: 0,

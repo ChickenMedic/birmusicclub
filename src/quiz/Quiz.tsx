@@ -6,6 +6,7 @@ import {
 } from "../../amplify/quiz/types";
 import { setFaviconTheme } from "../favicon";
 import Admin from "./Admin.tsx";
+import Decor from "./Decor.tsx";
 import {
   createGame,
   errorText,
@@ -64,17 +65,23 @@ export default function Quiz() {
 
   if (route.page === "game") {
     return (
-      <GamePage
-        key={route.code}
-        code={route.code}
-        watch={route.watch}
-        notices={notices}
-      />
+      <>
+        <Decor />
+        <GamePage
+          key={route.code}
+          code={route.code}
+          watch={route.watch}
+          notices={notices}
+        />
+      </>
     );
   }
 
   return (
-    <div className="page qz-narrow">
+    <>
+      {/* Not behind the admin form: that page is for typing, not for show. */}
+      {route.page !== "admin" && <Decor />}
+      <div className="page qz-narrow">
       <header className="hero qz-hero">
         <h1>BIR Christmas Quiz</h1>
         <p className="tagline">
@@ -124,7 +131,8 @@ export default function Quiz() {
           <a href="/">BIR Christmas Mix</a>
         </p>
       </footer>
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -313,6 +321,7 @@ function HostSetup({
     custom: "0",
   });
   const [seconds, setSeconds] = useState(20);
+  const [boardSeconds, setBoardSeconds] = useState(8);
   const [playing, setPlaying] = useState(false);
   const [name, setName] = useState(loadName);
   const [busy, setBusy] = useState(false);
@@ -344,15 +353,22 @@ function HostSetup({
     QUIZ_LIMITS.questionsPerGame,
     counts.xmas + counts.mix + counts.trivia + counts.custom,
   );
-  // Each question: the countdown, the time to answer and a moment on the scores.
-  const minutes = Math.max(1, Math.round((total * (seconds + 15)) / 60));
+  // Each question: 4 seconds of "get ready", the time to answer, 6 seconds on the answer and
+  // then the leaderboard (guessing 10 seconds when the host moves it on by hand).
+  const perQuestion = 4 + seconds + 6 + (boardSeconds || 10);
+  const minutes = Math.max(1, Math.round((total * perQuestion) / 60));
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      const made = await createGame(counts, seconds, playing ? name : null);
+      const made = await createGame(
+        counts,
+        seconds,
+        boardSeconds,
+        playing ? name : null,
+      );
       saveCreds(made.code, {
         hostToken: made.hostToken,
         playerId: made.player?.playerId,
@@ -399,7 +415,7 @@ function HostSetup({
                   onChange={(e) =>
                     setTyped({
                       ...typed,
-                      [round.key]: e.target.value.replace(/\D/g, "").slice(0, 2),
+                      [round.key]: e.target.value.replace(/\D/g, "").slice(0, 3),
                     })
                   }
                   // Leaving the box shows what will really be used.
@@ -426,6 +442,25 @@ function HostSetup({
             </label>
           ))}
         </fieldset>
+
+        <fieldset className="qz-seconds">
+          <legend>Seconds to show the leaderboard after each question</legend>
+          {QUIZ_LIMITS.boardSeconds.map((s) => (
+            <label key={s} className={s === boardSeconds ? "on" : undefined}>
+              <input
+                type="radio"
+                name="board"
+                checked={s === boardSeconds}
+                onChange={() => setBoardSeconds(s)}
+              />
+              {s === 0 ? "Until I click Next" : s}
+            </label>
+          ))}
+        </fieldset>
+        <p className="hint">
+          Every question runs for its full time, then shows the answer, then
+          the leaderboard, then moves on by itself.
+        </p>
 
         <label className="check">
           <input

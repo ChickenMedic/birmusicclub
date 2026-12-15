@@ -79,6 +79,67 @@ export const TRIVIA: BankQuestion[] = [
     prompt: 'The names Donner and Blitzen come from Dutch and German words for what?',
     options: ['Thunder and lightning', 'Snow and ice', 'Day and night', 'Wind and rain'],
   },
+  {
+    category: SANTA,
+    prompt: 'In “’Twas the Night Before Christmas”, what danced in the children’s heads as they slept?',
+    options: ['Visions of sugar plums', 'Candy canes', 'Gingerbread men', 'Toy soldiers'],
+  },
+  {
+    category: SANTA,
+    prompt: 'What does Santa traditionally leave for children on the naughty list?',
+    options: ['A lump of coal', 'An onion', 'An empty box', 'A single sock'],
+  },
+  {
+    category: SANTA,
+    prompt: 'In which country do children put out a shoe for Sinterklaas on the evening of December 5?',
+    options: ['The Netherlands', 'Norway', 'Italy', 'Ireland'],
+  },
+  {
+    category: SANTA,
+    prompt: 'In Britain, what do children traditionally leave out for Father Christmas?',
+    options: ['A mince pie', 'A bowl of porridge', 'A slice of fruitcake', 'A cup of tea'],
+  },
+  {
+    category: SANTA,
+    prompt: 'Which of Santa’s reindeer shares its name with the Roman god of love?',
+    options: ['Cupid', 'Comet', 'Vixen', 'Dasher'],
+  },
+  {
+    category: SANTA,
+    prompt: 'In the song, what did the other reindeer never let poor Rudolph do?',
+    options: ['Join in any reindeer games', 'Pull the sleigh', 'Eat with the herd', 'Fly at night'],
+  },
+  {
+    category: SANTA,
+    prompt: 'Which singing cowboy made “Rudolph the Red-Nosed Reindeer” a hit record in 1949?',
+    options: ['Gene Autry', 'Roy Rogers', 'Bing Crosby', 'Burl Ives'],
+  },
+  {
+    category: SANTA,
+    prompt: 'In “I Saw Mommy Kissing Santa Claus”, where did the kiss happen?',
+    options: ['Underneath the mistletoe', 'By the chimney', 'On the staircase', 'In the kitchen'],
+  },
+  {
+    category: SANTA,
+    prompt: 'In “’Twas the Night Before Christmas”, how does St. Nicholas leave the house?',
+    options: ['Up the chimney', 'Through the front door', 'Out the window', 'He vanishes in a puff of smoke'],
+  },
+  {
+    category: SANTA,
+    prompt: '“Yes, Virginia, there is a Santa Claus” was printed in 1897 by which New York newspaper?',
+    options: ['The Sun', 'The New York Times', 'The Herald', 'The Tribune'],
+    fact: 'It answered a letter from eight-year-old Virginia O’Hanlon.',
+  },
+  {
+    category: SANTA,
+    prompt: 'Reindeer are the only deer in which the females also grow what?',
+    options: ['Antlers', 'Beards', 'White tails', 'Tusks'],
+  },
+  {
+    category: SANTA,
+    prompt: 'What are wild reindeer called in North America?',
+    options: ['Caribou', 'Elk', 'Moose', 'Wapiti'],
+  },
 
   {
     category: TRADITIONS,
@@ -147,6 +208,78 @@ export const TRIVIA: BankQuestion[] = [
     options: ['A button', 'A carrot', 'A lump of coal', 'A cherry'],
     fact: '“With a corncob pipe and a button nose, and two eyes made out of coal.”',
   },
+  {
+    category: TRADITIONS,
+    prompt: 'A British Christmas cracker holds a paper hat, a small gift and what else?',
+    options: ['A joke', 'A candle', 'A coin', 'A whistle'],
+  },
+  {
+    category: TRADITIONS,
+    prompt: 'In Mexico, what do children break open at the Christmas parties called posadas?',
+    options: ['A piñata', 'A snow globe', 'A clay pot of coins', 'A gingerbread house'],
+  },
+  {
+    category: TRADITIONS,
+    prompt: 'What is the tall Italian Christmas bread with candied fruit called?',
+    options: ['Panettone', 'Stollen', 'Biscotti', 'Focaccia'],
+  },
+  {
+    category: TRADITIONS,
+    prompt: 'The French Christmas dessert “bûche de Noël” is made to look like what?',
+    options: ['A log', 'A star', 'A tree', 'A bell'],
+  },
+  {
+    category: TRADITIONS,
+    prompt: 'Many Orthodox churches celebrate Christmas on which date?',
+    options: ['January 7', 'January 1', 'December 31', 'January 14'],
+  },
+  {
+    category: TRADITIONS,
+    prompt: 'How do you say “Merry Christmas” in French?',
+    options: ['Joyeux Noël', 'Buon Natale', 'Frohe Weihnachten', 'God Jul'],
+  },
+  {
+    category: TRADITIONS,
+    prompt: '“Mele Kalikimaka” means “Merry Christmas” in which language?',
+    options: ['Hawaiian', 'Maori', 'Tagalog', 'Samoan'],
+  },
+  {
+    category: TRADITIONS,
+    prompt: 'Each Christmas the Swedish town of Gävle builds a giant straw figure of which animal?',
+    options: ['A goat', 'A reindeer', 'A horse', 'A pig'],
+    fact: 'It has been burned down by vandals many times.',
+  },
+  {
+    category: TRADITIONS,
+    prompt: 'Tourtière, a Christmas Eve favourite in Quebec, is what kind of dish?',
+    options: ['A meat pie', 'A sugar pie', 'A pea soup', 'A fruitcake'],
+  },
+  {
+    category: TRADITIONS,
+    prompt: 'In Victorian England, which bird was the usual Christmas dinner before turkey took over?',
+    options: ['Goose', 'Duck', 'Pheasant', 'Chicken'],
+  },
+  {
+    category: TRADITIONS,
+    prompt: 'Which German city is famous for its Christkindlesmarkt, one of the oldest Christmas markets?',
+    options: ['Nuremberg', 'Munich', 'Berlin', 'Hamburg'],
+  },
+  {
+    category: TRADITIONS,
+    prompt: 'In Iceland, how many mischievous Yule Lads visit children in the days before Christmas?',
+    options: ['13', '3', '7', '24'],
+  },
+  {
+    category: TRADITIONS,
+    prompt: 'In the Philippines, Christmas songs and decorations famously start in which month?',
+    options: ['September', 'October', 'November', 'December'],
+  },
+  {
+    category: TRADITIONS,
+    prompt: 'Who put the first electric lights on a Christmas tree, in 1882?',
+    options: ['Edward Johnson', 'Thomas Edison', 'Nikola Tesla', 'Alexander Graham Bell'],
+    fact: 'He was a business partner of Thomas Edison.',
+  },
 
   {
     category: MOVIES,
@@ -204,6 +337,76 @@ export const TRIVIA: BankQuestion[] = [
     prompt: 'In “The Polar Express”, what does the boy choose as the first gift of Christmas?',
     options: ['A bell from Santa’s sleigh', 'A toy train', 'A golden ticket', 'A snow globe'],
   },
+  {
+    category: MOVIES,
+    prompt: 'In “Elf”, Buddy’s father works in which New York landmark?',
+    options: ['The Empire State Building', 'The Chrysler Building', 'Rockefeller Center', 'Grand Central Terminal'],
+  },
+  {
+    category: MOVIES,
+    prompt: 'In “How the Grinch Stole Christmas!”, which little Who catches the Grinch taking the tree?',
+    options: ['Cindy Lou Who', 'Betty Lou Who', 'Martha May Who', 'Lola Lou Who'],
+  },
+  {
+    category: MOVIES,
+    prompt: 'Who played the Grinch in the 2000 live-action movie?',
+    options: ['Jim Carrey', 'Mike Myers', 'Robin Williams', 'Eddie Murphy'],
+  },
+  {
+    category: MOVIES,
+    prompt: 'In “Home Alone”, what do the two burglars call themselves?',
+    options: ['The Wet Bandits', 'The Sticky Bandits', 'The Night Crawlers', 'The Chimney Sweeps'],
+  },
+  {
+    category: MOVIES,
+    prompt: 'In “It’s a Wonderful Life”, what is the name of George Bailey’s guardian angel?',
+    options: ['Clarence', 'Gabriel', 'Henry', 'Joseph'],
+  },
+  {
+    category: MOVIES,
+    prompt: 'In “It’s a Wonderful Life”, what is George Bailey’s home town called?',
+    options: ['Bedford Falls', 'Pottersville', 'Springfield', 'Hill Valley'],
+  },
+  {
+    category: MOVIES,
+    prompt: 'In “Love Actually”, who plays the Prime Minister?',
+    options: ['Hugh Grant', 'Colin Firth', 'Liam Neeson', 'Alan Rickman'],
+  },
+  {
+    category: MOVIES,
+    prompt: 'In “The Nightmare Before Christmas”, who is the Pumpkin King of Halloween Town?',
+    options: ['Jack Skellington', 'Oogie Boogie', 'Beetlejuice', 'The Headless Horseman'],
+  },
+  {
+    category: MOVIES,
+    prompt: 'In “The Muppet Christmas Carol”, who plays Ebenezer Scrooge?',
+    options: ['Michael Caine', 'Patrick Stewart', 'Bill Murray', 'Jim Carrey'],
+  },
+  {
+    category: MOVIES,
+    prompt: 'In “The Polar Express”, which actor is the train’s conductor?',
+    options: ['Tom Hanks', 'Tim Allen', 'Robin Williams', 'Jim Carrey'],
+  },
+  {
+    category: MOVIES,
+    prompt: 'In “Christmas Vacation”, who turns up uninvited in an RV?',
+    options: ['Cousin Eddie', 'Cousin Vinny', 'Uncle Buck', 'Cousin Oliver'],
+  },
+  {
+    category: MOVIES,
+    prompt: 'In “A Christmas Story”, the lamp Ralphie’s father wins is shaped like what?',
+    options: ['A woman’s leg', 'A reindeer', 'A bowling pin', 'A flamingo'],
+  },
+  {
+    category: MOVIES,
+    prompt: 'In “Jingle All the Way”, which sold-out toy is Arnold Schwarzenegger hunting for?',
+    options: ['Turbo-Man', 'Buzz Lightyear', 'Tickle Me Elmo', 'Captain Cosmos'],
+  },
+  {
+    category: MOVIES,
+    prompt: 'In “Miracle on 34th Street”, which department store does Kris Kringle work for?',
+    options: ['Macy’s', 'Gimbels', 'Sears', 'Bloomingdale’s'],
+  },
 
   {
     category: MUSIC,
@@ -255,5 +458,70 @@ export const TRIVIA: BankQuestion[] = [
     category: MUSIC,
     prompt: 'Which Beatle released “Wonderful Christmastime”?',
     options: ['Paul McCartney', 'John Lennon', 'George Harrison', 'Ringo Starr'],
+  },
+  {
+    category: MUSIC,
+    prompt: 'Which plant completes the carol title “The Holly and the …”?',
+    options: ['Ivy', 'Mistletoe', 'Pine', 'Fir'],
+  },
+  {
+    category: MUSIC,
+    prompt: 'Which song has the line “Later on, we’ll conspire, as we dream by the fire”?',
+    options: ['Winter Wonderland', 'Let It Snow', 'Sleigh Ride', 'Silver Bells'],
+  },
+  {
+    category: MUSIC,
+    prompt: 'Who recorded “Rockin’ Around the Christmas Tree” in 1958, at the age of 13?',
+    options: ['Brenda Lee', 'Connie Francis', 'Patsy Cline', 'Dolly Parton'],
+  },
+  {
+    category: MUSIC,
+    prompt: 'Which band recorded “Fairytale of New York” with Kirsty MacColl?',
+    options: ['The Pogues', 'The Dubliners', 'U2', 'The Cranberries'],
+  },
+  {
+    category: MUSIC,
+    prompt: 'Band Aid’s 1984 single “Do They Know It’s Christmas?” raised money for famine relief in which country?',
+    options: ['Ethiopia', 'Sudan', 'Somalia', 'Kenya'],
+  },
+  {
+    category: MUSIC,
+    prompt: 'Who had a hit with “Jingle Bell Rock” in 1957?',
+    options: ['Bobby Helms', 'Chuck Berry', 'Bill Haley', 'Buddy Holly'],
+  },
+  {
+    category: MUSIC,
+    prompt: 'Whose 1957 Christmas album made “Blue Christmas” famous?',
+    options: ['Elvis Presley', 'Johnny Cash', 'Frank Sinatra', 'Dean Martin'],
+  },
+  {
+    category: MUSIC,
+    prompt: 'Which song opens with the words “So this is Christmas”?',
+    options: ['Happy Xmas (War Is Over)', 'Merry Xmas Everybody', 'Do They Know It’s Christmas?', 'Step Into Christmas'],
+  },
+  {
+    category: MUSIC,
+    prompt: '“Silent Night” was first performed in 1818 in which country?',
+    options: ['Austria', 'Germany', 'Switzerland', 'England'],
+  },
+  {
+    category: MUSIC,
+    prompt: 'In “The Little Drummer Boy”, what sound does the drum make?',
+    options: ['Pa rum pum pum pum', 'Rat-a-tat-tat', 'Fa la la la la', 'Ding dong ding'],
+  },
+  {
+    category: MUSIC,
+    prompt: 'Who first recorded “Santa Baby”, in 1953?',
+    options: ['Eartha Kitt', 'Marilyn Monroe', 'Madonna', 'Ella Fitzgerald'],
+  },
+  {
+    category: MUSIC,
+    prompt: 'Which song did Judy Garland introduce in the 1944 film “Meet Me in St. Louis”?',
+    options: ['Have Yourself a Merry Little Christmas', 'White Christmas', 'Silver Bells', 'I’ll Be Home for Christmas'],
+  },
+  {
+    category: MUSIC,
+    prompt: 'Who wrote the song “White Christmas”?',
+    options: ['Irving Berlin', 'Cole Porter', 'George Gershwin', 'Bing Crosby'],
   },
 ];

@@ -190,6 +190,8 @@ const schema = a.schema({
       trivia: a.integer().required(),
       custom: a.integer().required(),
       seconds: a.integer().required(),
+      // How long the leaderboard shows after each question; 0 waits for the host.
+      boardSeconds: a.integer(),
       playerName: a.string(),
     })
     .returns(a.json())
@@ -217,8 +219,9 @@ const schema = a.schema({
     .authorization((allow) => [allow.guest()])
     .handler(a.handler.function(quiz)),
 
-  // Needs the host key from quizCreate. action: next (start, or go to the next question),
-  // reveal (stop the clock), end, kick (remove the player in target). expect is the question
+  // Needs the host key from quizCreate. action: next (start, or go to the next question without
+  // waiting for the leaderboard's time), reveal (stop the clock), end, kick (remove the player
+  // in target). expect is the question
   // the host's screen is on, so a double click cannot skip one.
   quizHost: a
     .mutation()

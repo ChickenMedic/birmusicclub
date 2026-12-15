@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import qrcode from "qrcode-generator";
 import type {
   QuizPhase,
@@ -24,13 +31,31 @@ const LETTERS = ["A", "B", "C", "D"];
 type Stage = QuizPhase | "closing";
 
 // The server only says where the game was when it answered. Between answers the screen follows
-// the clock itself: the question shows at startsAt and stops taking answers at endsAt.
+// the clock itself: the question shows at startsAt, stops taking answers at endsAt, and the
+// leaderboard takes over from the answer at scoresAt.
 function stageOf(view: QuizView, now: number): Stage {
   const q = view.question;
-  if (!q || (view.phase !== "countdown" && view.phase !== "question"))
-    return view.phase;
+  if (!q || view.phase === "lobby" || view.phase === "final") return view.phase;
   if (view.phase === "countdown" && now < q.startsAt) return "countdown";
-  return now < q.endsAt ? "question" : "closing";
+  if (view.phase === "countdown" || view.phase === "question")
+    return now < q.endsAt ? "question" : "closing";
+  return view.phase === "scores" || now >= q.scoresAt ? "scores" : "reveal";
+}
+
+// How long to wait before asking for the game again. Normally a second, but when the game is
+// about to change (answers close, or the leaderboard's time is up) ask just after that moment,
+// a little spread out so every phone does not ask in the same instant.
+function pollDelay(view: QuizView | null, now: number): number {
+  if (!view) return POLL_MS;
+  if (view.phase === "final") return POLL_AFTER_END_MS;
+  const q = view.question;
+  const change = !q
+    ? null
+    : view.phase === "countdown" || view.phase === "question"
+      ? q.endsAt
+      : q.nextAt;
+  if (change === null || change - now > POLL_MS) return POLL_MS;
+  return Math.max(0, change - now) + 80 + Math.random() * 320;
 }
 
 type Run = (request: () => Promise<QuizView>) => Promise<void>;
@@ -42,8 +67,7 @@ function useGame(code: string, creds: Creds) {
   const [gone, setGone] = useState<string | null>(null);
   const [misses, setMisses] = useState(0);
   const clock = useRef({ offset: 0, trip: Infinity, at: 0 });
-  const newest = useRef(0);
-  const over = useRef(false);
+  const newest = useRef<QuizView | null>(null);
 
   const accept = useCallback((next: QuizView, sentAt: number) => {
     const received = Date.now();
@@ -57,9 +81,8 @@ function useGame(code: string, creds: Creds) {
       };
     }
     // Answers can arrive out of order; never go back to an older one.
-    if (next.now < newest.current) return;
-    newest.current = next.now;
-    over.current = next.phase === "final";
+    if (newest.current && next.now < newest.current.now) return;
+    newest.current = next;
     setMisses(0);
     setView(next);
   }, []);
@@ -91,7 +114,7 @@ function useGame(code: string, creds: Creds) {
       if (!stopped)
         timer = window.setTimeout(
           poll,
-          over.current ? POLL_AFTER_END_MS : POLL_MS,
+          pollDelay(newest.current, Date.now() + clock.current.offset),
         );
     }
     const onVisible = () => void poll();
@@ -117,7 +140,7 @@ function useGame(code: string, creds: Creds) {
   return { view, gone, offline: misses >= 3, clock, run };
 }
 
-// Re-renders ten times a second while a clock is showing.
+// Re-renders ten times a second while a game is under way, for the clocks and the leaderboard.
 function useTicker(active: boolean) {
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -148,7 +171,7 @@ export default function Game({
   onRemoved: () => void;
 }) {
   const { view, gone, offline, clock, run } = useGame(code, creds);
-  useTicker(view?.phase === "countdown" || view?.phase === "question");
+  useTicker(!!view && view.phase !== "lobby" && view.phase !== "final");
 
   const removed = !!creds.playerId && view !== null && view.me === null;
   useEffect(() => {
@@ -286,9 +309,21 @@ function Phone({ code, creds, view, stage, now, run }: ScreenProps) {
           <h2 className="qz-prompt small">{q.prompt}</h2>
           <Options q={q} mine={view.me?.choice ?? null} />
           {q.fact && <p className="qz-fact">{q.fact}</p>}
+        </section>
+      )}
+
+      {stage === "scores" && q && (
+        <section className="qz-question">
+          <QuestionHead q={q} view={view} />
           <p className="qz-rank">
             You are <strong>{ordinal(rank)}</strong> of {view.players.length}
           </p>
+          <ScoreBoard
+            players={view.players}
+            limit={5}
+            me={creds.playerId}
+            elapsed={now - q.scoresAt}
+          />
         </section>
       )}
 
@@ -424,33 +459,41 @@ function BigScreen({
 
       {stage === "countdown" && q && <GetReady q={q} view={view} now={now} />}
 
-      {/* One block from the question to its answer, so a song the host started keeps playing
-          when the answer comes up. */}
-      {(stage === "question" || stage === "closing" || stage === "reveal") && q && (
-        <section className={stage === "reveal" ? "qz-reveal" : undefined}>
-          <div className="qz-question">
+      {/* One block from the question through its answer to the leaderboard, so a song the host
+          started keeps playing the whole way. */}
+      {(stage === "question" ||
+        stage === "closing" ||
+        stage === "reveal" ||
+        stage === "scores") &&
+        q && (
+          <section className="qz-question">
             <QuestionHead q={q} view={view} />
-            <h2 className="qz-prompt">{q.prompt}</h2>
-            {stage !== "reveal" && <Timer q={q} view={view} now={now} />}
-            <Options q={q} mine={null} />
-            {stage !== "reveal" && (
+            {stage !== "scores" && <h2 className="qz-prompt">{q.prompt}</h2>}
+            {(stage === "question" || stage === "closing") && (
+              <Timer q={q} view={view} now={now} />
+            )}
+            {stage !== "scores" && <Options q={q} mine={null} />}
+            {(stage === "question" || stage === "closing") && (
               <p className="qz-status" role="status">
                 {stage === "closing"
                   ? "Time's up…"
                   : `${answeredCount} of ${view.players.length} answered`}
               </p>
             )}
-            {q.fact && <p className="qz-fact">{q.fact}</p>}
+            {stage === "reveal" && q.fact && <p className="qz-fact">{q.fact}</p>}
+            {stage === "scores" && (
+              <div className="qz-standings">
+                <h2>Scores</h2>
+                <ScoreBoard
+                  players={view.players}
+                  limit={10}
+                  elapsed={now - q.scoresAt}
+                />
+              </div>
+            )}
             {q.trackId && <SongPlayer key={q.trackId} trackId={q.trackId} />}
-          </div>
-          {stage === "reveal" && (
-            <div className="card qz-board">
-              <h3>Scores</h3>
-              <Leaderboard players={view.players} limit={8} />
-            </div>
-          )}
-        </section>
-      )}
+          </section>
+        )}
 
       {stage === "final" && <Podium players={view.players} />}
 
@@ -576,6 +619,72 @@ function Leaderboard({
   );
 }
 
+// The leaderboard after a question, played out in three beats: everyone where they stood before
+// the question, then the points just won counting up, then the rows sliding into the new order.
+const BOARD_COUNT_FROM_MS = 900;
+const BOARD_COUNT_FOR_MS = 1200;
+const BOARD_REORDER_AT_MS = 2500;
+
+function ScoreBoard({
+  players,
+  limit,
+  me,
+  elapsed,
+}: {
+  // Already in the new order, points from this question included.
+  players: QuizPlayerView[];
+  limit: number;
+  me?: string;
+  // Milliseconds since the leaderboard came up.
+  elapsed: number;
+}) {
+  const shown = players.slice(0, limit);
+  const before = (p: QuizPlayerView) => p.score - (p.gained ?? 0);
+  const oldOrder = [...shown].sort(
+    (a, b) => before(b) - before(a) || a.name.localeCompare(b.name),
+  );
+  const reordered = elapsed >= BOARD_REORDER_AT_MS;
+  const order = reordered ? shown : oldOrder;
+  const share = Math.min(
+    1,
+    Math.max(0, (elapsed - BOARD_COUNT_FROM_MS) / BOARD_COUNT_FOR_MS),
+  );
+  // Fast at first, easing into the final number.
+  const counted = 1 - (1 - share) ** 3;
+
+  return (
+    <ol
+      className="qz-scores qz-moving"
+      style={{ "--rows": shown.length } as CSSProperties}
+    >
+      {/* Always listed in the same order; each row is moved to its place, so a change of
+          place slides instead of jumping. */}
+      {shown.map((p) => {
+        const place = order.indexOf(p);
+        const climbed = reordered && place < oldOrder.indexOf(p);
+        return (
+          <li
+            key={p.id}
+            className={`${p.id === me ? "me" : ""}${climbed ? " climbed" : ""}`}
+            style={{ "--place": place } as CSSProperties}
+          >
+            <span className="qz-pos">{place + 1}</span>
+            <span className="qz-name">{p.name}</span>
+            {!!p.gained && (
+              <span className={`qz-gain${share >= 1 ? " added" : ""}`}>
+                +{points.format(p.gained)}
+              </span>
+            )}
+            <span className="qz-pts">
+              {points.format(Math.round(before(p) + (p.gained ?? 0) * counted))}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function Podium({ players }: { players: QuizPlayerView[] }) {
   // Second, first, third: the winner stands in the middle.
   const steps = [players[1], players[0], players[2]];
@@ -683,7 +792,7 @@ function HostControls({
           action: "next",
           disabled: view.players.length === 0,
         }
-      : stage === "reveal"
+      : stage === "scores"
         ? {
             label: lastQuestion ? "Show the final scores" : "Next question",
             action: "next",
@@ -748,7 +857,10 @@ function HostControls({
           </button>
         )}
       </div>
-      {keys && main && !main.disabled && (
+      {stage === "scores" && view.question?.nextAt != null && (
+        <p className="hint">Moves on by itself. The button skips the wait.</p>
+      )}
+      {keys && main && !main.disabled && view.question?.nextAt == null && (
         <p className="hint">Space bar or → works too.</p>
       )}
     </div>

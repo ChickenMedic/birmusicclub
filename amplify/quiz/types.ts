@@ -5,8 +5,9 @@ export type QuizRound = 'xmas' | 'mix' | 'trivia' | 'custom';
 export type RoundCounts = Record<QuizRound, number>;
 
 // lobby: waiting for players. countdown: the next question is about to show. question: answers
-// are open. reveal: the answer and the scores are showing. final: the game is over.
-export type QuizPhase = 'lobby' | 'countdown' | 'question' | 'reveal' | 'final';
+// are open, for the full time. reveal: the right answer is showing. scores: the leaderboard is
+// showing. final: the game is over.
+export type QuizPhase = 'lobby' | 'countdown' | 'question' | 'reveal' | 'scores' | 'final';
 
 export type QuizPlayerView = {
   id: string;
@@ -15,7 +16,7 @@ export type QuizPlayerView = {
   score: number;
   // Has answered the current question.
   answered: boolean;
-  // Points won on the current question. Only set once it is revealed.
+  // Points won on the current question (already part of score). Only set once it is revealed.
   gained: number | null;
 };
 
@@ -24,9 +25,13 @@ export type QuizQuestionView = {
   category: string;
   prompt: string;
   options: string[];
-  // Server clock, in milliseconds: when the question shows and when answers close.
+  // Server clock, in milliseconds: when the question shows, when answers close and the right
+  // answer shows, when the leaderboard takes over, and when the game moves on by itself (null
+  // when it waits for the host).
   startsAt: number;
   endsAt: number;
+  scoresAt: number;
+  nextAt: number | null;
   // A Spotify song to offer on the big screen. Held back until the reveal when it would give
   // the answer away.
   trackId: string | null;
@@ -79,6 +84,8 @@ export const QUIZ_LIMITS = {
   option: 80,
   fact: 240,
   customQuestions: 100,
-  questionsPerGame: 60,
+  questionsPerGame: 120,
   seconds: [10, 15, 20, 30, 45],
+  // How long the leaderboard stays up after each question. 0: until the host moves on.
+  boardSeconds: [5, 8, 12, 20, 0],
 } as const;

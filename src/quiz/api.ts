@@ -72,10 +72,16 @@ export const loadState = async (code: string, creds: Creds) =>
 export const createGame = async (
   rounds: RoundCounts,
   seconds: number,
+  boardSeconds: number,
   playerName: string | null,
 ) =>
   unwrap<QuizCreated>(
-    await client.mutations.quizCreate({ ...rounds, seconds, playerName }),
+    await client.mutations.quizCreate({
+      ...rounds,
+      seconds,
+      boardSeconds,
+      playerName,
+    }),
   );
 
 export const joinGame = async (code: string, name: string) =>
