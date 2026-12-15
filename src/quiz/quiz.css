@@ -698,56 +698,13 @@ button.qz-option.chosen.faded:disabled {
   padding: 0;
 }
 
-/* ---------- Christmas bits falling behind everything ---------- */
-.qz-decor {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0.45;
-}
-/* Everything else sits in front of them. */
+/* Every quiz screen sits in front of the falling decorations (see styles.css). */
 .page.qz-narrow,
 .qz-screen,
 .qz-phone {
   position: relative;
   z-index: 1;
 }
-.qz-piece {
-  position: absolute;
-  top: 0;
-  left: var(--x);
-  width: var(--size);
-  animation: qz-fall var(--dur) linear infinite;
-  animation-delay: var(--delay);
-  will-change: transform;
-}
-.qz-piece svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  transform-origin: 50% 0;
-  animation: qz-sway 3.6s ease-in-out infinite alternate;
-  animation-delay: var(--delay);
-}
-@keyframes qz-fall {
-  from { transform: translateY(-90px); }
-  to { transform: translateY(calc(100vh + 20px)); }
-}
-@keyframes qz-sway {
-  from { transform: rotate(-16deg); }
-  to { transform: rotate(16deg); }
-}
-/* Bigger on a big screen, smaller and fewer on a phone. */
-@media (min-width: 1400px) {
-  .qz-piece { width: calc(var(--size) * 1.4); }
-}
-@media (max-width: 700px) {
-  .qz-piece { width: calc(var(--size) * 0.7); }
-  .qz-piece:nth-child(n + 12) { display: none; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .qz-decor { display: none; }
   .qz-moving li { transition: none; }
 }

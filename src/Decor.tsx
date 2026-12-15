@@ -1,6 +1,7 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 
-// Christmas bits drifting down behind every quiz screen. Each is drawn in a 48x48 box.
+// Christmas bits drifting down behind the Christmas page and every quiz screen. Each is drawn
+// in a 48x48 box.
 
 const starPoints = Array.from({ length: 10 }, (_, i) => {
   const r = i % 2 ? 8.5 : 20;
@@ -106,32 +107,54 @@ const SHAPES: ReactNode[] = [
   snowflake,
 ];
 
-// Spread across the width, each with its own size, speed and starting point. Fixed numbers
-// rather than random ones, so nothing jumps when the screen redraws.
-const PIECES = Array.from({ length: 20 }, (_, i) => {
-  const dur = 14 + ((i * 7) % 11);
-  return {
-    x: (i * 37 + 5) % 100,
-    size: 26 + ((i * 13) % 22),
-    dur,
-    delay: -((i * 5.3) % dur),
-    shape: SHAPES[i % SHAPES.length],
-  };
-});
+const between = (min: number, max: number) => min + Math.random() * (max - min);
+
+function shuffled<T>(items: T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+// A fresh arrangement every visit: each piece gets a random size, speed, sway and starting
+// point. They are dealt one to each strip of the width so they never bunch up on one side, and
+// the shapes are dealt in turn so every kind shows up.
+function arrange(count: number) {
+  const shapes = shuffled(SHAPES);
+  const pieces = Array.from({ length: count }, (_, i) => {
+    const dur = between(13, 26);
+    return {
+      x: ((i + Math.random()) / count) * 100,
+      size: between(24, 50),
+      dur,
+      // Negative, so the screen is already full of them when the page opens.
+      delay: -between(0, dur),
+      sway: between(2.8, 4.8),
+      shape: shapes[i % shapes.length],
+    };
+  });
+  // Phones only show the first few; shuffling keeps those spread across the width too.
+  return shuffled(pieces);
+}
 
 export default function Decor() {
+  // Worked out once, so nothing jumps when the page redraws.
+  const [pieces] = useState(() => arrange(22));
   return (
-    <div className="qz-decor" aria-hidden="true">
-      {PIECES.map((piece, i) => (
+    <div className="falling" aria-hidden="true">
+      {pieces.map((piece, i) => (
         <span
           key={i}
-          className="qz-piece"
+          className="falling-piece"
           style={
             {
-              "--x": `${piece.x}%`,
-              "--size": `${piece.size}px`,
-              "--dur": `${piece.dur}s`,
-              "--delay": `${piece.delay}s`,
+              "--x": `${piece.x.toFixed(1)}%`,
+              "--size": `${piece.size.toFixed(0)}px`,
+              "--dur": `${piece.dur.toFixed(1)}s`,
+              "--delay": `${piece.delay.toFixed(1)}s`,
+              "--sway": `${piece.sway.toFixed(1)}s`,
             } as CSSProperties
           }
         >

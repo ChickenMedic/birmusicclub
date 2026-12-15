@@ -4,9 +4,9 @@ import {
   type QuizRound,
   type RoundCounts,
 } from "../../amplify/quiz/types";
+import Decor from "../Decor.tsx";
 import { setFaviconTheme } from "../favicon";
 import Admin from "./Admin.tsx";
-import Decor from "./Decor.tsx";
 import {
   createGame,
   errorText,

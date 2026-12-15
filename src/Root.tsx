@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import App from "./App.tsx";
 import Christmas from "./Christmas.tsx";
+import Decor from "./Decor.tsx";
 import { setFaviconTheme } from "./favicon";
 
 // The Christmas version is the main page. The regular Master Mix lives at #classic.
@@ -29,6 +30,7 @@ export default function Root() {
 
   return (
     <>
+      {view === "christmas" && <Decor />}
       <nav className="switch">
         {view === "christmas" ? (
           <a href="#classic">See the regular Master Mix</a>

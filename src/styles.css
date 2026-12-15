@@ -781,53 +781,61 @@ body.xmas .submit {
   50% { transform: scale(1.15); }
 }
 
-/* Ornaments falling down both sides. They stay in the gutters beside the content: as wide as
-   the empty space next to the 1120px page, capped at 12vw, and never narrower than 30px. */
-.ornaments {
-  --gutter: max(30px, min(12vw, calc((100vw - 1120px) / 2)));
+/* Christmas bits falling behind the page (src/Decor.tsx): ornaments, candy canes, stars,
+   snowmen, snowflakes, gifts and trees, each with its own random size, speed and sway.
+   The quiz screens use the same ones. */
+.falling {
   position: fixed;
   inset: 0;
-  z-index: 5;
+  z-index: 0;
   overflow: hidden;
   pointer-events: none;
+  opacity: 0.45;
 }
-.orn {
+/* The page itself sits in front of them. */
+body.xmas .switch,
+body.xmas .page {
+  position: relative;
+  z-index: 1;
+}
+.falling-piece {
   position: absolute;
   top: 0;
+  left: var(--x);
   width: var(--size);
-  animation: orn-fall var(--dur) linear infinite;
+  animation: piece-fall var(--dur) linear infinite;
   animation-delay: var(--delay);
   will-change: transform;
 }
-.orn.l { left: calc(var(--p) * (var(--gutter) - var(--size))); }
-.orn.r { right: calc(var(--p) * (var(--gutter) - var(--size))); }
-.orn svg {
+.falling-piece svg {
   display: block;
   width: 100%;
   height: auto;
   transform-origin: 50% 0;
-  animation: orn-sway 3.2s ease-in-out infinite alternate;
+  animation: piece-sway var(--sway) ease-in-out infinite alternate;
   animation-delay: var(--delay);
 }
-@keyframes orn-fall {
-  from { transform: translateY(-70px); }
-  to { transform: translateY(calc(100vh + 10px)); }
+@keyframes piece-fall {
+  from { transform: translateY(-90px); }
+  to { transform: translateY(calc(100vh + 20px)); }
 }
-@keyframes orn-sway {
-  from { transform: rotate(-14deg); }
-  to { transform: rotate(14deg); }
+@keyframes piece-sway {
+  from { transform: rotate(-16deg); }
+  to { transform: rotate(16deg); }
+}
+/* Bigger on a big screen. */
+@media (min-width: 1400px) {
+  .falling-piece { width: calc(var(--size) * 1.4); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ornaments { display: none; }
+  .falling { display: none; }
   .bulb, .tree-star { animation: none; }
 }
-/* Phones: smaller tree, and fewer, smaller ornaments hugging the screen edges. */
+/* Phones: smaller tree, and fewer, smaller falling pieces. */
 @media (max-width: 700px) {
   .tree-wrap { width: 132px; }
   .tree { width: 132px; height: 161px; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5)); }
-  .orn { width: calc(var(--size) * 0.6); }
-  .orn.l { left: -4px; }
-  .orn.r { right: -4px; }
-  .orn:nth-child(n + 9) { display: none; }
+  .falling-piece { width: calc(var(--size) * 0.7); }
+  .falling-piece:nth-child(n + 12) { display: none; }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   client,
   ConfirmWord,
@@ -95,80 +95,6 @@ function ChristmasTree() {
           fill="#ffd93d"
         />
       </svg>
-    </div>
-  );
-}
-
-// Ornaments falling down the two side gutters. `p` is how far into the gutter (0 = the edge).
-const ORNAMENT_COLORS = ["#e5484d", "#f0c650", "#2fbf71", "#6ec6ff", "#d9dde3"];
-const ORNAMENTS = [
-  { p: 0.2, size: 30, dur: 14, delay: -1 },
-  { p: 0.7, size: 24, dur: 17, delay: -9 },
-  { p: 0.9, size: 34, dur: 12, delay: -5 },
-  { p: 0.1, size: 26, dur: 19, delay: -13 },
-  { p: 0.5, size: 22, dur: 15, delay: -3 },
-  { p: 0.35, size: 32, dur: 16, delay: -11 },
-  { p: 1.0, size: 26, dur: 13, delay: -7 },
-  { p: 0.6, size: 20, dur: 20, delay: -16 },
-  { p: 0.0, size: 28, dur: 18, delay: -6 },
-  { p: 0.8, size: 30, dur: 15, delay: -12 },
-  { p: 0.45, size: 24, dur: 21, delay: -18 },
-  { p: 0.25, size: 22, dur: 13, delay: -10 },
-  { p: 0.75, size: 28, dur: 22, delay: -2 },
-  { p: 0.55, size: 32, dur: 18, delay: -15 },
-];
-
-function Ornaments() {
-  return (
-    <div className="ornaments" aria-hidden="true">
-      {ORNAMENTS.map((o, i) => (
-        <span
-          key={i}
-          className={`orn ${i % 2 ? "r" : "l"}`}
-          style={
-            {
-              "--p": o.p,
-              "--size": `${o.size}px`,
-              "--dur": `${o.dur}s`,
-              "--delay": `${o.delay}s`,
-            } as CSSProperties
-          }
-        >
-          <svg viewBox="0 0 40 52">
-            <circle
-              cx="20"
-              cy="5"
-              r="3.5"
-              fill="none"
-              stroke="#d9c27a"
-              strokeWidth="2"
-            />
-            <rect x="15" y="8" width="10" height="7" rx="2" fill="#d9c27a" />
-            <circle
-              cx="20"
-              cy="32"
-              r="18"
-              fill={ORNAMENT_COLORS[i % ORNAMENT_COLORS.length]}
-            />
-            <path
-              d="M3 29 Q20 39 37 29"
-              fill="none"
-              stroke="#fff"
-              strokeOpacity="0.55"
-              strokeWidth="3"
-            />
-            <ellipse
-              cx="13"
-              cy="25"
-              rx="3.5"
-              ry="6"
-              fill="#fff"
-              opacity="0.45"
-              transform="rotate(-25 13 25)"
-            />
-          </svg>
-        </span>
-      ))}
     </div>
   );
 }
@@ -312,7 +238,6 @@ export default function Christmas() {
 
   return (
     <div className="page">
-      <Ornaments />
       <header className="hero">
         <ChristmasTree />
         <h1>BIR Christmas Mix</h1>
