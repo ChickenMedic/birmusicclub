@@ -1,8 +1,12 @@
-import { StrictMode } from 'react';
+import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Amplify } from 'aws-amplify';
 import Root from './Root.tsx';
 import './styles.css';
+
+// The quiz has its own page (quiz/index.html) and is only downloaded there.
+const Quiz = lazy(() => import('./quiz/Quiz.tsx'));
+const isQuiz = window.location.pathname.startsWith('/quiz');
 
 const root = createRoot(document.getElementById('root')!);
 
@@ -16,7 +20,13 @@ fetch('/amplify_outputs.json')
     Amplify.configure(outputs);
     root.render(
       <StrictMode>
-        <Root />
+        {isQuiz ? (
+          <Suspense fallback={null}>
+            <Quiz />
+          </Suspense>
+        ) : (
+          <Root />
+        )}
       </StrictMode>,
     );
   })

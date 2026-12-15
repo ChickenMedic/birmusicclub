@@ -84,8 +84,9 @@ export function clientIp(headers: Record<string, string | undefined>): string {
   return forwarded?.split(',')[0]?.trim() || 'unknown';
 }
 
-// Counts every attempt per IP per clock hour. Rows expire via TTL.
-export async function enforceRateLimit(tableName: string, ip: string): Promise<void> {
+// Counts every attempt per IP per clock hour. Rows expire via TTL. Other features count their
+// own attempts by prefixing the IP and passing their own limit.
+export async function enforceRateLimit(tableName: string, ip: string, limit = RATE_LIMIT_PER_HOUR): Promise<void> {
   const hour = Math.floor(Date.now() / 3_600_000);
   const result = await ddb.send(
     new UpdateCommand({
@@ -97,7 +98,7 @@ export async function enforceRateLimit(tableName: string, ip: string): Promise<v
       ReturnValues: 'UPDATED_NEW',
     }),
   );
-  if ((result.Attributes?.count as number) > RATE_LIMIT_PER_HOUR) {
+  if ((result.Attributes?.count as number) > limit) {
     throw new Error('Too many attempts from your network. Try again in an hour.');
   }
 }

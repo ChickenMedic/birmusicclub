@@ -3,6 +3,7 @@ import { submitPlaylist } from '../submit-playlist/resource';
 import { manageEntry } from '../manage-entry/resource';
 import { siteStats } from '../site-stats/resource';
 import { christmas } from '../christmas/resource';
+import { quiz } from '../quiz/resource';
 
 // Fields only the backend may read. "authenticated" users cannot exist (sign-up is disabled),
 // so this effectively hides the field from everyone using the API.
@@ -160,6 +161,88 @@ const schema = a.schema({
     .returns(a.ref('ChristmasMix'))
     .authorization((allow) => [allow.guest()])
     .handler(a.handler.function(christmas)),
+
+  // The quiz at /quiz. One Lambda serves all of these and answers each with JSON text (the
+  // shapes are in amplify/quiz/types.ts). A game lives in one row of the RateLimitTable.
+
+  // How many questions each round could supply right now (RoundCounts).
+  quizInfo: a
+    .query()
+    .returns(a.json())
+    .authorization((allow) => [allow.guest()])
+    .handler(a.handler.function(quiz)),
+
+  // The game as the asker may see it (QuizView). Every screen asks about once a second.
+  quizState: a
+    .query()
+    .arguments({ code: a.string().required(), playerId: a.string(), token: a.string() })
+    .returns(a.json())
+    .authorization((allow) => [allow.guest()])
+    .handler(a.handler.function(quiz)),
+
+  // Starts a game with that many questions from each round and returns its code and the host
+  // key (QuizCreated). With playerName the host is also added as a player.
+  quizCreate: a
+    .mutation()
+    .arguments({
+      xmas: a.integer().required(),
+      mix: a.integer().required(),
+      trivia: a.integer().required(),
+      custom: a.integer().required(),
+      seconds: a.integer().required(),
+      playerName: a.string(),
+    })
+    .returns(a.json())
+    .authorization((allow) => [allow.guest()])
+    .handler(a.handler.function(quiz)),
+
+  // Returns the player's id and key (QuizJoined).
+  quizJoin: a
+    .mutation()
+    .arguments({ code: a.string().required(), name: a.string().required() })
+    .returns(a.json())
+    .authorization((allow) => [allow.guest()])
+    .handler(a.handler.function(quiz)),
+
+  quizAnswer: a
+    .mutation()
+    .arguments({
+      code: a.string().required(),
+      playerId: a.string().required(),
+      token: a.string().required(),
+      question: a.integer().required(),
+      choice: a.integer().required(),
+    })
+    .returns(a.json())
+    .authorization((allow) => [allow.guest()])
+    .handler(a.handler.function(quiz)),
+
+  // Needs the host key from quizCreate. action: next (start, or go to the next question),
+  // reveal (stop the clock), end, kick (remove the player in target). expect is the question
+  // the host's screen is on, so a double click cannot skip one.
+  quizHost: a
+    .mutation()
+    .arguments({
+      code: a.string().required(),
+      hostToken: a.string().required(),
+      action: a.string().required(),
+      expect: a.integer(),
+      target: a.string(),
+      playerId: a.string(),
+      token: a.string(),
+    })
+    .returns(a.json())
+    .authorization((allow) => [allow.guest()])
+    .handler(a.handler.function(quiz)),
+
+  // The admin's own questions. Needs the admin key. Without questions it lists them; with
+  // questions (a list of CustomQuestion) it replaces them.
+  quizAdmin: a
+    .mutation()
+    .arguments({ adminKey: a.string().required(), questions: a.json() })
+    .returns(a.json())
+    .authorization((allow) => [allow.guest()])
+    .handler(a.handler.function(quiz)),
 });
 
 export type Schema = ClientSchema<typeof schema>;

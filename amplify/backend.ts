@@ -8,6 +8,7 @@ import { manageEntry } from './manage-entry/resource';
 import { syncPending } from './sync-pending/resource';
 import { siteStats } from './site-stats/resource';
 import { christmas } from './christmas/resource';
+import { quiz } from './quiz/resource';
 
 const backend = defineBackend({
   auth,
@@ -17,6 +18,7 @@ const backend = defineBackend({
   syncPending,
   siteStats,
   christmas,
+  quiz,
 });
 
 // Nobody signs in to this site. Cognito exists only so the identity pool can hand guests
@@ -45,6 +47,12 @@ const christmasTable = backend.data.resources.tables['ChristmasSong'];
 christmasTable.grantReadWriteData(backend.christmas.resources.lambda);
 backend.christmas.addEnvironment('CHRISTMAS_TABLE_NAME', christmasTable.tableName);
 
+// The quiz only reads the songs and the entries, to make its questions from them.
+christmasTable.grantReadData(backend.quiz.resources.lambda);
+entryTable.grantReadData(backend.quiz.resources.lambda);
+backend.quiz.addEnvironment('CHRISTMAS_TABLE_NAME', christmasTable.tableName);
+backend.quiz.addEnvironment('ENTRY_TABLE_NAME', entryTable.tableName);
+
 // Per-IP attempt counters for rate limiting. Rows expire on their own via TTL.
 const rateLimitTable = new Table(Stack.of(submitLambda), 'RateLimitTable', {
   partitionKey: { name: 'pk', type: AttributeType.STRING },
@@ -52,8 +60,8 @@ const rateLimitTable = new Table(Stack.of(submitLambda), 'RateLimitTable', {
   timeToLiveAttribute: 'expiresAt',
 });
 // It also holds when a Spotify back-off ends, which every Lambda that calls Spotify checks,
-// the site's visit counter and the ID of the Christmas playlist.
-for (const fn of [backend.submitPlaylist, backend.manageEntry, backend.syncPending, backend.siteStats, backend.christmas]) {
+// the site's visit counter, the ID of the Christmas playlist and everything the quiz keeps.
+for (const fn of [backend.submitPlaylist, backend.manageEntry, backend.syncPending, backend.siteStats, backend.christmas, backend.quiz]) {
   rateLimitTable.grantReadWriteData(fn.resources.lambda);
   fn.addEnvironment('RATE_LIMIT_TABLE_NAME', rateLimitTable.tableName);
 }
